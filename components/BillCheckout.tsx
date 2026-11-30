@@ -214,8 +214,7 @@ export default function BillCheckout(props: BillCheckoutProps) {
           <Row label={`Tickets (${selectedSeats.length})`} value={formatPrice(seatTotal)} />
           {glassTotal > 0 && <Row label={`3D Glass charges (${selectedSeats.length})`} value={formatPrice(glassTotal)} />}
           {snacksTotal > 0 && <Row label="Snacks amount" value={formatPrice(snacksTotal)} />}
-          <Row label="Booking Charges" value={formatPrice(charges.bookingCharge)} />
-          <Row label="IGST (18% on Booking Charges)" value={formatPrice(charges.igst)} />
+          <Row label="Booking Charges" value={formatPrice(charges.total)} />
           <div className="flex items-center justify-between border-t border-white/[0.08] pt-3 text-sm font-bold text-white"><span>Grand Total</span><span className="text-accent">{formatPrice(grandTotal)}</span></div>
         </div>
 

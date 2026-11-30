@@ -69,9 +69,19 @@ export default function SeatMap({
       {is3D && (
         <div className="pointer-events-none absolute inset-x-[8%] top-10 h-40 rounded-full bg-accent/10 blur-3xl" aria-hidden="true" />
       )}
-      <div className="no-scrollbar overflow-x-auto pb-2">
+      <div
+        className={`no-scrollbar relative overflow-x-auto pb-2 ${
+          is3D
+            ? "[perspective:1200px] [perspective-origin:50%_0%] sm:[perspective:1400px]"
+            : ""
+        }`}
+      >
         <div
-          className={`mx-auto w-max min-w-full px-1 ${is3D ? "origin-top [transform:perspective(1200px)_rotateX(14deg)_scale(0.985)] sm:[transform:perspective(1400px)_rotateX(16deg)_scale(1)]" : ""}`}
+          className={`relative z-10 mx-auto w-max min-w-full px-1 ${
+            is3D
+              ? "origin-top [transform:translateZ(24px)_rotateX(14deg)_scale(0.985)] sm:[transform:translateZ(24px)_rotateX(16deg)_scale(0.98)]"
+              : ""
+          }`}
           style={is3D ? { transformStyle: "preserve-3d" } : undefined}
         >
           {SEAT_CATEGORIES.map((category) => {
@@ -165,7 +175,7 @@ export default function SeatMap({
                                           categoryPrice,
                                         )}`
                                 }
-                                className={`seat-map-button relative flex h-6 w-6 shrink-0 touch-manipulation items-center justify-center rounded-t-[6px] rounded-b-[3px] border text-[8px] font-semibold transition-all duration-200 sm:h-8 sm:w-8 sm:text-[9px] lg:h-9 lg:w-9 lg:text-[10px] ${
+                                className={`seat-map-button relative flex h-6 w-6 shrink-0 touch-manipulation items-center justify-center rounded-t-[6px] rounded-b-[3px] border text-[8px] font-semibold transition-all duration-200 sm:h-8 sm:w-8 sm:text-[9px] lg:h-9 lg:w-9 lg:text-[10px] ${is3D ? "pointer-events-auto" : ""} ${
                                   isBooked
                                     ? "cursor-not-allowed border-white/[0.04] bg-white/[0.02] text-zinc-700"
                                     : isSelected

@@ -79,7 +79,7 @@ export default function LocationSelector({
     return (
       <span
         title="No active locations available"
-        className="flex max-w-[150px] items-center gap-1.5 rounded-full border border-white/[0.06] bg-white/[0.02] px-2.5 py-1.5 text-[12px] font-medium text-zinc-500 sm:gap-2 sm:px-3 sm:text-sm"
+        className="flex w-full min-w-0 max-w-[200px] items-center gap-1.5 rounded-full border border-white/[0.06] bg-white/[0.02] px-2.5 py-1.5 text-[12px] font-medium text-zinc-500 sm:max-w-[240px] sm:gap-2 sm:px-3 sm:text-sm"
       >
         <MapPin className="h-4 w-4 shrink-0 text-accent/60" strokeWidth={2.5} />
         <span className="truncate">Select location</span>
@@ -89,17 +89,20 @@ export default function LocationSelector({
   }
 
   return (
-    <div ref={containerRef} className="relative">
+    <div
+      ref={containerRef}
+      className="relative flex w-full min-w-0 justify-start sm:justify-center"
+    >
       <button
         type="button"
         onClick={() => setIsOpen((current) => !current)}
         aria-haspopup="listbox"
         aria-expanded={isOpen}
         aria-label="Select location"
-        className="flex max-w-[150px] items-center gap-1.5 rounded-full border border-transparent px-2 py-1.5 text-[13px] font-medium text-white transition-colors hover:border-white/10 hover:bg-white/[0.03] sm:gap-2 sm:px-3 sm:text-sm"
+        className="flex w-full min-w-0 max-w-[200px] items-center gap-1.5 rounded-full border border-transparent px-2 py-1.5 text-[13px] font-medium text-white transition-colors hover:border-white/10 hover:bg-white/[0.03] sm:max-w-[240px] sm:gap-2 sm:px-3 sm:text-sm"
       >
         <MapPin className="h-4 w-4 shrink-0 text-accent" strokeWidth={2.5} />
-        <span className="truncate">
+        <span className="min-w-0 truncate">
           {selectedLocation?.name ?? "Select location"}
         </span>
         <ChevronDown
@@ -113,7 +116,7 @@ export default function LocationSelector({
         <div
           role="listbox"
           aria-label="Locations"
-          className="absolute left-1/2 top-full z-50 mt-2 w-52 -translate-x-1/2 overflow-hidden rounded-xl border border-white/[0.08] bg-[#121212] p-1.5 shadow-2xl shadow-black/60"
+          className="absolute left-0 top-full z-50 mt-2 w-52 overflow-hidden rounded-xl border border-white/[0.08] bg-[#121212] p-1.5 shadow-2xl shadow-black/60 sm:left-1/2 sm:-translate-x-1/2"
         >
           <p className="px-2.5 pb-1.5 pt-1 text-[10px] font-semibold uppercase tracking-[0.16em] text-zinc-500">
             Choose city

@@ -58,7 +58,7 @@ export default function MobileMenu({ userEmail }: MobileMenuProps) {
       {open && (
         <div
           id="mobile-menu"
-          className="animate-seat-view-rise absolute inset-x-0 top-16 z-30 border-b border-white/[0.08] bg-background/95 p-4 shadow-2xl backdrop-blur-xl"
+          className="animate-seat-view-rise absolute inset-x-0 top-full z-30 border-b border-white/[0.08] bg-background/95 p-4 shadow-2xl backdrop-blur-xl"
         >
           <nav aria-label="Mobile navigation" className="grid grid-cols-2 gap-2">
             {navItems.map(({ label, href, icon: Icon }) => {
