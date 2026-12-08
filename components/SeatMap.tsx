@@ -1,12 +1,15 @@
 "use client";
 
+import { Fragment } from "react";
 import { X } from "lucide-react";
 import { formatPrice } from "@/lib/format";
 import {
+  AISLE_AFTER_SEATS,
   SEAT_CATEGORIES,
-  SEATS_PER_ROW,
+  SEAT_NUMBERS,
   getCategoryPrice,
   isBestSeat,
+  seatExists,
 } from "@/lib/seats";
 
 interface SeatMapProps {
@@ -25,6 +28,9 @@ const legendItems = [
   { label: "Selected", variant: "selected" },
   { label: "Best seats", variant: "best" },
 ] as const;
+
+const seatSize =
+  "h-[22px] w-[22px] text-[7px] sm:h-7 sm:w-7 sm:text-[8px] lg:h-8 lg:w-8 lg:text-[9px]";
 
 function SeatSwatch({
   variant,
@@ -55,6 +61,29 @@ function SeatSwatch({
   );
 }
 
+function RowLabel({ row, side }: { row: string; side: "left" | "right" }) {
+  if (side === "right") {
+    return (
+      <span className="hidden w-6 shrink-0 text-center text-[9px] font-semibold text-zinc-500 sm:block">
+        {row}
+      </span>
+    );
+  }
+
+  return (
+    <span
+      aria-hidden="true"
+      className="sticky left-0 z-20 flex h-[22px] w-5 shrink-0 items-center justify-center rounded-md border border-white/[0.08] bg-surface text-[9px] font-bold text-zinc-300 shadow-[0_2px_8px_rgba(0,0,0,0.5)] sm:h-7 sm:w-6 sm:text-[10px] lg:h-8 lg:text-[11px]"
+    >
+      {row}
+    </span>
+  );
+}
+
+function Aisle() {
+  return <span aria-hidden="true" className="w-2.5 shrink-0 sm:w-4" />;
+}
+
 export default function SeatMap({
   basePrice,
   bookedSeats,
@@ -67,7 +96,10 @@ export default function SeatMap({
   return (
     <div className={is3D ? "relative" : undefined}>
       {is3D && (
-        <div className="pointer-events-none absolute inset-x-[8%] top-10 h-40 rounded-full bg-accent/10 blur-3xl" aria-hidden="true" />
+        <div
+          className="pointer-events-none absolute inset-x-[8%] top-10 h-40 rounded-full bg-accent/10 blur-3xl"
+          aria-hidden="true"
+        />
       )}
       <div
         className={`no-scrollbar relative overflow-x-auto pb-2 ${
@@ -79,7 +111,7 @@ export default function SeatMap({
         <div
           className={`relative z-10 mx-auto w-max min-w-full px-1 ${
             is3D
-              ? "origin-top [transform:translateZ(24px)_rotateX(14deg)_scale(0.985)] sm:[transform:translateZ(24px)_rotateX(16deg)_scale(0.98)]"
+              ? "origin-top [transform:translateZ(24px)_rotateX(10deg)_scale(0.99)] sm:[transform:translateZ(24px)_rotateX(12deg)_scale(0.985)]"
               : ""
           }`}
           style={is3D ? { transformStyle: "preserve-3d" } : undefined}
@@ -89,10 +121,12 @@ export default function SeatMap({
             const availableCount = category.rows.reduce(
               (count, row) =>
                 count +
-                Array.from({ length: SEATS_PER_ROW }).filter((_, index) => {
-                  const seatId = `${row}${index + 1}`;
+                SEAT_NUMBERS.filter((seatNumber) => {
+                  const seatId = `${row}${seatNumber}`;
                   return (
-                    !bookedSeats.has(seatId) && !selectedSeats.has(seatId)
+                    seatExists(seatId) &&
+                    !bookedSeats.has(seatId) &&
+                    !selectedSeats.has(seatId)
                   );
                 }).length,
               0,
@@ -127,26 +161,37 @@ export default function SeatMap({
                       key={row}
                       className="flex items-center justify-center gap-1.5 sm:gap-2"
                     >
-                      <span className="w-3.5 shrink-0 text-center text-[9px] font-semibold text-zinc-500">
-                        {row}
-                      </span>
+                      <RowLabel row={row} side="left" />
 
-                      <div className="flex gap-[3px] sm:gap-1.5">
-                        {Array.from(
-                          { length: SEATS_PER_ROW },
-                          (_, index) => {
-                            const seatNumber = index + 1;
-                            const seatId = `${row}${seatNumber}`;
-                            const isBooked = bookedSeats.has(seatId);
-                            const isSelected = selectedSeats.has(seatId);
-                            const isBest =
-                              !isBooked &&
-                              !isSelected &&
-                              isBestSeat(seatId);
+                      <div className="flex items-center gap-[2px] sm:gap-1">
+                        {SEAT_NUMBERS.map((seatNumber) => {
+                          const seatId = `${row}${seatNumber}`;
+                          const exists = seatExists(seatId);
+                          const isBooked = bookedSeats.has(seatId);
+                          const isSelected = selectedSeats.has(seatId);
+                          const isBest =
+                            exists &&
+                            !isBooked &&
+                            !isSelected &&
+                            isBestSeat(seatId);
+                          const showAisle =
+                            AISLE_AFTER_SEATS.has(seatNumber);
 
+                          if (!exists) {
                             return (
+                              <Fragment key={seatId}>
+                                <span
+                                  aria-hidden="true"
+                                  className={`${seatSize} shrink-0 rounded-t-[6px] rounded-b-[3px] border border-dashed border-white/[0.05]`}
+                                />
+                                {showAisle && <Aisle />}
+                              </Fragment>
+                            );
+                          }
+
+                          return (
+                            <Fragment key={seatId}>
                               <button
-                                key={seatId}
                                 type="button"
                                 onClick={() => onToggleSeat(seatId)}
                                 disabled={
@@ -175,7 +220,7 @@ export default function SeatMap({
                                           categoryPrice,
                                         )}`
                                 }
-                                className={`seat-map-button relative flex h-6 w-6 shrink-0 touch-manipulation items-center justify-center rounded-t-[6px] rounded-b-[3px] border text-[8px] font-semibold transition-all duration-200 sm:h-8 sm:w-8 sm:text-[9px] lg:h-9 lg:w-9 lg:text-[10px] ${is3D ? "pointer-events-auto" : ""} ${
+                                className={`seat-map-button relative flex ${seatSize} shrink-0 touch-manipulation items-center justify-center rounded-t-[6px] rounded-b-[3px] border font-semibold transition-all duration-200 ${is3D ? "pointer-events-auto" : ""} ${
                                   isBooked
                                     ? "cursor-not-allowed border-white/[0.04] bg-white/[0.02] text-zinc-700"
                                     : isSelected
@@ -204,14 +249,13 @@ export default function SeatMap({
                                   <span className="absolute -right-0.5 -top-0.5 h-1 w-1 rounded-full bg-accent shadow-[0_0_4px_rgba(245,158,11,0.8)]" />
                                 )}
                               </button>
-                            );
-                          },
-                        )}
+                              {showAisle && <Aisle />}
+                            </Fragment>
+                          );
+                        })}
                       </div>
 
-                      <span className="hidden w-3.5 shrink-0 text-center text-[9px] font-semibold text-zinc-500 sm:block">
-                        {row}
-                      </span>
+                      <RowLabel row={row} side="right" />
                     </div>
                   ))}
                 </div>
@@ -219,8 +263,14 @@ export default function SeatMap({
             );
           })}
 
-          <div className="mx-auto mt-7 max-w-lg px-8 pb-1">
-            <div className={`${is3D ? "h-1.5 shadow-[0_0_40px_rgba(245,158,11,0.5)]" : "h-1 shadow-[0_0_28px_rgba(245,158,11,0.32)]"} rounded-[100%] bg-gradient-to-r from-transparent via-accent/80 to-transparent`} />
+          <div className="mx-auto mt-8 w-full max-w-[620px] px-6 pb-1">
+            <div
+              className={`mx-auto w-[88%] rounded-[100%] bg-gradient-to-r from-transparent via-accent/80 to-transparent ${
+                is3D
+                  ? "h-1.5 shadow-[0_0_40px_rgba(245,158,11,0.5)]"
+                  : "h-1 shadow-[0_0_28px_rgba(245,158,11,0.32)]"
+              }`}
+            />
             <p className="mt-2 text-center text-[9px] font-semibold uppercase tracking-[0.38em] text-accent/70">
               {is3D ? "3D screen this way" : "Screen this way"}
             </p>

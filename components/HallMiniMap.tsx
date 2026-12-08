@@ -1,11 +1,14 @@
 "use client";
 
+import { Fragment } from "react";
 import { formatPrice } from "@/lib/format";
 import {
+  AISLE_AFTER_SEATS,
   SEAT_CATEGORIES,
-  SEATS_PER_ROW,
+  SEAT_NUMBERS,
   getCategoryPrice,
   getSeatCategory,
+  seatExists,
 } from "@/lib/seats";
 
 interface HallMiniMapProps {
@@ -63,16 +66,24 @@ export default function HallMiniMap({
               <div className="mt-1.5 space-y-[2px]">
                 {category.rows.map((row) => (
                   <div key={row} className="flex gap-[2px]">
-                    {Array.from(
-                      { length: SEATS_PER_ROW },
-                      (_, index) => {
-                        const seatId = `${row}${index + 1}`;
-                        const isSelected = selectedSeats.has(seatId);
-                        const isBooked = bookedSeats.has(seatId);
+                    {SEAT_NUMBERS.map((seatNumber) => {
+                      const seatId = `${row}${seatNumber}`;
+                      const isSelected = selectedSeats.has(seatId);
+                      const isBooked = bookedSeats.has(seatId);
+                      const showAisle = AISLE_AFTER_SEATS.has(seatNumber);
 
+                      if (!seatExists(seatId)) {
                         return (
+                          <Fragment key={seatId}>
+                            <span className="h-1 flex-1 rounded-full bg-transparent" />
+                            {showAisle && <span className="w-1 shrink-0" />}
+                          </Fragment>
+                        );
+                      }
+
+                      return (
+                        <Fragment key={seatId}>
                           <span
-                            key={seatId}
                             className={`h-1 flex-1 rounded-full ${
                               isSelected
                                 ? "bg-accent"
@@ -81,9 +92,10 @@ export default function HallMiniMap({
                                   : "bg-zinc-600/70"
                             }`}
                           />
-                        );
-                      },
-                    )}
+                          {showAisle && <span className="w-1 shrink-0" />}
+                        </Fragment>
+                      );
+                    })}
                   </div>
                 ))}
               </div>

@@ -26,8 +26,7 @@ import { formatPrice, getErrorMessage } from "@/lib/format";
 import {
   MAX_SEATS_PER_BOOKING,
   SEAT_CATEGORIES,
-  SEAT_ROWS,
-  SEATS_PER_ROW,
+  TOTAL_SEATS,
   calculateSeatTotal,
   getSeatCategory,
   getSeatPrice,
@@ -247,7 +246,7 @@ export default function SeatSelection({
     () => new Set(bookedSeats.map((seat) => seat.toUpperCase())),
     [bookedSeats],
   );
-  const totalSeats = SEAT_ROWS.length * SEATS_PER_ROW;
+  const totalSeats = TOTAL_SEATS;
   const availableSeats = Math.max(
     0,
     totalSeats - bookedSeatSet.size - selectedSeats.size,

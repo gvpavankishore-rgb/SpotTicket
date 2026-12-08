@@ -24,7 +24,7 @@ function getSeatMetrics(seat: string, is3D = false) {
     ? Number(match[2])
     : Math.ceil(SEATS_PER_ROW / 2);
   const rowCount = SEAT_ROWS.length;
-  const depth = rowCount > 1 ? rowIndex / (rowCount - 1) : 0;
+  const depth = rowCount > 1 ? 1 - rowIndex / (rowCount - 1) : 0;
   const maxOffset = (SEATS_PER_ROW - 1) / 2;
   const horizontal =
     maxOffset > 0
