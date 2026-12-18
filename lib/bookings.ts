@@ -92,14 +92,6 @@ const BOOKING_SELECT = `
     price,
     movies(id, title, poster_url),
     theatres(id, name, location)
-  ),
-  booking_items(
-    id,
-    snack_id,
-    name,
-    unit_price,
-    quantity,
-    line_total
   )
 `;
 
@@ -149,6 +141,50 @@ function normalizeBooking(raw: RawBooking): BookingDetails {
   };
 }
 
+async function loadBookingItems(
+  supabase: ReturnType<typeof createClient>,
+  bookingIds: string[],
+): Promise<{ itemsByBookingId: Map<string, BookingItem[]>; error: string | null }> {
+  if (bookingIds.length === 0) {
+    return { itemsByBookingId: new Map(), error: null };
+  }
+
+  const { data, error } = await supabase
+    .from("booking_items")
+    .select("id,booking_id,snack_id,name,unit_price,quantity,line_total")
+    .in("booking_id", bookingIds);
+
+  if (error) {
+    const msg = error.message ?? "";
+    const missingRelation =
+      msg.toLowerCase().includes("booking_items") &&
+      (msg.toLowerCase().includes("relationship") ||
+        msg.toLowerCase().includes("does not exist") ||
+        msg.toLowerCase().includes("schema cache"));
+    if (missingRelation) {
+      return { itemsByBookingId: new Map(), error: null };
+    }
+    return { itemsByBookingId: new Map(), error: msg };
+  }
+
+  const map = new Map<string, BookingItem[]>();
+  for (const row of (data ?? []) as Array<RawBookingItem & { booking_id?: string }>) {
+    const bookingId = typeof row.booking_id === "string" ? row.booking_id : null;
+    if (!bookingId) continue;
+    const list = map.get(bookingId) ?? [];
+    list.push({
+      id: String(row.id),
+      snack_id: row.snack_id ? String(row.snack_id) : null,
+      name: String(row.name),
+      unit_price: Number(row.unit_price),
+      quantity: Number(row.quantity),
+      line_total: Number(row.line_total),
+    });
+    map.set(bookingId, list);
+  }
+  return { itemsByBookingId: map, error: null };
+}
+
 export async function getBookingById(
   id: string,
   userId: string,
@@ -177,11 +213,14 @@ export async function getBookingById(
     if (error) {
       return { data: null, error: error.message };
     }
+    if (!data) return { data: null, error: null };
 
-    return {
-      data: data ? normalizeBooking(data as unknown as RawBooking) : null,
-      error: null,
-    };
+    const booking = normalizeBooking(data as unknown as RawBooking);
+    const itemsResult = await loadBookingItems(supabase, [booking.id]);
+    if (itemsResult.error) return { data: null, error: itemsResult.error };
+    booking.booking_items = itemsResult.itemsByBookingId.get(booking.id) ?? [];
+
+    return { data: booking, error: null };
   } catch (error) {
     return {
       data: null,
@@ -213,10 +252,17 @@ export async function getBookingsForUser(
       return { data: [], error: error.message };
     }
 
-    return {
-      data: ((data ?? []) as unknown as RawBooking[]).map(normalizeBooking),
-      error: null,
-    };
+    const bookings = ((data ?? []) as unknown as RawBooking[]).map(normalizeBooking);
+    const itemsResult = await loadBookingItems(
+      supabase,
+      bookings.map((b) => b.id),
+    );
+    if (itemsResult.error) return { data: [], error: itemsResult.error };
+    for (const booking of bookings) {
+      booking.booking_items = itemsResult.itemsByBookingId.get(booking.id) ?? [];
+    }
+
+    return { data: bookings, error: null };
   } catch (error) {
     return {
       data: [],

@@ -35,7 +35,7 @@ export default function BottomNav({ userEmail }: BottomNavProps) {
     { label: "My Bookings", href: "/bookings", icon: Ticket },
     userEmail
       ? { label: "Profile", href: "/profile", icon: UserRound }
-      : { label: "Login", href: "/login", icon: LogIn },
+      : { label: "Sign in", href: "/login", icon: LogIn },
   ];
 
   return (

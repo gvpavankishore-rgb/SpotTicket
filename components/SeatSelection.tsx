@@ -1,4 +1,4 @@
-﻿"use client";
+"use client";
 
 import { useCallback, useEffect, useMemo, useState } from "react";
 import Link from "next/link";
@@ -195,56 +195,99 @@ export default function SeatSelection({
 
   useEffect(() => {
     if (typeof window === "undefined") return;
+    let cancelled = false;
     const raw = window.sessionStorage.getItem(getSeatHoldStorageKey(showId));
+    let restoredHold: StoredSeatHold | null = null;
     if (raw) {
       try {
         const parsed = JSON.parse(raw) as Partial<StoredSeatHold>;
-        if (
-          parsed &&
-          parsed.showId === showId &&
-          Array.isArray(parsed.seats) &&
-          typeof parsed.expiresAt === "string"
-        ) {
-          const expiresAt = new Date(parsed.expiresAt).getTime();
-          if (Number.isFinite(expiresAt) && expiresAt > Date.now()) {
-            setHold({
-              holdId: typeof parsed.holdId === "string" ? parsed.holdId : "",
-              showId,
-              seats: parsed.seats.filter((s): s is string => typeof s === "string"),
-              snacks: Array.isArray(parsed.snacks)
-                ? parsed.snacks.filter(
-                    (s): s is { id: string; quantity: number } =>
-                      Boolean(s) &&
-                      typeof (s as { id?: unknown }).id === "string" &&
-                      typeof (s as { quantity?: unknown }).quantity === "number",
-                  )
-                : [],
-              expiresAt: parsed.expiresAt,
-            });
-            setSelectedSeats(new Set(parsed.seats.filter((s): s is string => typeof s === "string")));
-            const q: Record<string, number> = {};
-            for (const s of Array.isArray(parsed.snacks) ? parsed.snacks : []) {
-              if (s && typeof (s as { id?: unknown }).id === "string" && typeof (s as { quantity?: unknown }).quantity === "number") {
-                q[(s as { id: string }).id] = (s as { quantity: number }).quantity;
-              }
-            }
-            setSnackQuantities(q);
-          } else {
+        if (parsed && parsed.showId === showId && Array.isArray(parsed.seats)) {
+          const seats = parsed.seats.filter((s): s is string => typeof s === "string");
+          const snacks = Array.isArray(parsed.snacks)
+            ? parsed.snacks.filter(
+                (s): s is { id: string; quantity: number } =>
+                  Boolean(s) &&
+                  typeof (s as { id?: unknown }).id === "string" &&
+                  typeof (s as { quantity?: unknown }).quantity === "number",
+              )
+            : [];
+          const expiresAt =
+            typeof parsed.expiresAt === "string" ? parsed.expiresAt : "";
+          const expiresMs = expiresAt ? new Date(expiresAt).getTime() : NaN;
+          const hasHoldExpiry = Number.isFinite(expiresMs);
+          const holdExpired = hasHoldExpiry && expiresMs <= Date.now();
+
+          if (holdExpired) {
             window.sessionStorage.removeItem(getSeatHoldStorageKey(showId));
+          } else if (seats.length > 0) {
+            setSelectedSeats(new Set(seats));
+            const q: Record<string, number> = {};
+            for (const s of snacks) q[s.id] = s.quantity;
+            setSnackQuantities(q);
+            if (hasHoldExpiry) {
+              restoredHold = {
+                holdId: typeof parsed.holdId === "string" ? parsed.holdId : "",
+                showId,
+                seats,
+                snacks,
+                expiresAt,
+              };
+              setHold(restoredHold);
+            }
           }
         }
       } catch {
         // ignore
       }
     }
-    setHydrated(true);
+
+    (async () => {
+      try {
+        const res = await fetch(`/api/seat-holds/active?showId=${encodeURIComponent(showId)}`, { cache: "no-store" });
+        const payload = (await res.json().catch(() => null)) as { hold?: { holdId?: string; seats?: unknown; expiresAt?: string } | null } | null;
+        const h = payload?.hold;
+        if (cancelled || !h?.holdId || typeof h.expiresAt !== "string") return;
+        const seats = Array.isArray(h.seats)
+          ? h.seats.filter((s): s is string => typeof s === "string").map((s) => s.toUpperCase())
+          : [];
+        if (seats.length === 0) return;
+        const expiresMs = new Date(h.expiresAt).getTime();
+        if (!Number.isFinite(expiresMs) || expiresMs <= Date.now()) return;
+        const next: StoredSeatHold = {
+          holdId: h.holdId,
+          showId,
+          seats,
+          snacks: restoredHold?.snacks ?? [],
+          expiresAt: h.expiresAt,
+        };
+        setHold(next);
+        setSelectedSeats(new Set(seats));
+        window.sessionStorage.setItem(getSeatHoldStorageKey(showId), JSON.stringify(next));
+      } catch {
+        // ignore
+      } finally {
+        if (!cancelled) setHydrated(true);
+      }
+    })();
+
+    return () => { cancelled = true; };
   }, [showId]);
 
   const isLocked = bookingClosed || showClosedNow;
 
+  const heldSeatSet = useMemo(() => {
+    const seats = hold?.seats?.length ? hold.seats : [];
+    return new Set(seats.map((seat) => seat.toUpperCase()));
+  }, [hold]);
+
   const bookedSeatSet = useMemo(
-    () => new Set(bookedSeats.map((seat) => seat.toUpperCase())),
-    [bookedSeats],
+    () =>
+      new Set(
+        bookedSeats
+          .map((seat) => seat.toUpperCase())
+          .filter((seat) => !heldSeatSet.has(seat)),
+      ),
+    [bookedSeats, heldSeatSet],
   );
   const totalSeats = TOTAL_SEATS;
   const availableSeats = Math.max(
@@ -345,20 +388,23 @@ export default function SeatSelection({
     if (existingRaw) {
       try { existing = JSON.parse(existingRaw) as StoredSeatHold; } catch { existing = null; }
     }
+    const existingValidExpiry =
+      existing?.showId === showId &&
+      existing.expiresAt &&
+      new Date(existing.expiresAt).getTime() > Date.now();
+    const holdValidExpiry =
+      hold?.showId === showId &&
+      hold.expiresAt &&
+      new Date(hold.expiresAt).getTime() > Date.now();
     const next: StoredSeatHold = {
       holdId: existing?.showId === showId && existing.holdId ? existing.holdId : (hold?.holdId ?? ""),
       showId,
       seats: selectedList,
       snacks: snackSelections,
-      expiresAt:
-        existing?.showId === showId &&
-        existing.expiresAt &&
-        new Date(existing.expiresAt).getTime() > Date.now()
-          ? existing.expiresAt
-          : (hold?.expiresAt ?? ""),
+      expiresAt: existingValidExpiry ? existing!.expiresAt : holdValidExpiry ? hold!.expiresAt : "",
     };
     window.sessionStorage.setItem(getSeatHoldStorageKey(showId), JSON.stringify(next));
-  }, [hydrated, isLocked, selectedList, snackSelections, showId, hold?.holdId, hold?.expiresAt]);
+  }, [hydrated, isLocked, selectedList, snackSelections, showId, hold]);
 
   const handleHoldExpire = useCallback(() => {
     if (typeof window !== "undefined") {
@@ -627,7 +673,7 @@ export default function SeatSelection({
                 </p>
                 <p className="text-[10px] text-zinc-600">
                   {showtimeTabs.length}{" "}
-                  {showtimeTabs.length === 1 ? "show" : "shows"} Â· switch anytime
+                  {showtimeTabs.length === 1 ? "show" : "shows"} · switch anytime
                 </p>
               </div>
 
@@ -706,6 +752,7 @@ export default function SeatSelection({
               <SeatMap
                 basePrice={price}
                 bookedSeats={bookedSeatSet}
+                heldSeats={heldSeatSet}
                 selectedSeats={selectedSeats}
                 isProcessing={isProcessing}
                 isLocked={isLocked}
@@ -730,6 +777,7 @@ export default function SeatSelection({
               <HallMiniMap
                 basePrice={price}
                 bookedSeats={bookedSeatSet}
+                heldSeats={heldSeatSet}
                 selectedSeats={selectedSeats}
                 activeSeat={latestSelectedSeat}
                 is3D={is3D}
@@ -786,7 +834,7 @@ export default function SeatSelection({
                         className="flex items-center justify-between gap-3 text-[11px]"
                       >
                         <span className="text-zinc-400">
-                          {entry.category.name} · {entry.count}
+                          {entry.category.name} � {entry.count}
                         </span>
                         <span className="font-medium text-zinc-200">
                           {formatPrice(entry.subtotal)}
@@ -797,7 +845,7 @@ export default function SeatSelection({
                     {glassTotal > 0 && (
                       <div className="flex items-center justify-between gap-3 text-[11px]">
                         <span className="text-zinc-400">
-                          3D Glasses · {selectedList.length}
+                          3D Glasses � {selectedList.length}
                         </span>
                         <span className="font-medium text-zinc-200">
                           {formatPrice(glassTotal)}
@@ -911,7 +959,7 @@ export default function SeatSelection({
                         : null,
                     ]
                       .filter(Boolean)
-                      .join(" · ")
+                      .join(" � ")
                   : "No seats selected")}
 
             </p>

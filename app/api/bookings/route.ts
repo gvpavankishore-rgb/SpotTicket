@@ -7,7 +7,7 @@ import {
   getRazorpayPayment,
   verifyRazorpaySignature,
 } from "@/lib/razorpay";
-import { calculateSeatTotal, normalizeSeatIds } from "@/lib/seats";
+import { getSecondPriceDelta, calculateSeatTotal, normalizeSeatIds } from "@/lib/seats";
 import {
   normalizeSnackSelections,
   priceSnackSelections,

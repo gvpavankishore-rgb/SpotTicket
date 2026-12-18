@@ -15,9 +15,9 @@ export const metadata = {
 };
 
 const menuItems = [
-  { label: "Saved locations", icon: MapPin },
-  { label: "Payment methods", icon: CreditCard },
-  { label: "Settings", icon: Settings },
+  { label: "Saved locations", icon: MapPin, href: null },
+  { label: "Payment methods", icon: CreditCard, href: null },
+  { label: "Settings", icon: Settings, href: "/settings" },
 ];
 
 export default async function ProfilePage() {
@@ -63,21 +63,30 @@ export default async function ProfilePage() {
       </section>
 
       <section className="mt-6 overflow-hidden rounded-2xl border border-white/[0.06] bg-surface">
-        {menuItems.map(({ label, icon: Icon }, index) => (
-          <button
-            key={label}
-            type="button"
-            className={`flex w-full items-center gap-3 px-4 py-4 text-left transition-colors hover:bg-white/[0.03] ${
-              index !== menuItems.length - 1 ? "border-b border-white/[0.06]" : ""
-            }`}
-          >
-            <Icon className="h-5 w-5 text-accent" strokeWidth={1.75} />
-            <span className="flex-1 text-sm font-medium text-zinc-200">
-              {label}
-            </span>
-            <ChevronRight className="h-4 w-4 text-zinc-600" />
-          </button>
-        ))}
+        {menuItems.map(({ label, icon: Icon, href }, index) => {
+          const rowClass = `flex w-full items-center gap-3 px-4 py-4 text-left transition-colors hover:bg-white/[0.03] ${
+            index !== menuItems.length - 1 ? "border-b border-white/[0.06]" : ""
+          }`;
+          const content = (
+            <>
+              <Icon className="h-5 w-5 text-accent" strokeWidth={1.75} />
+              <span className="flex-1 text-sm font-medium text-zinc-200">
+                {label}
+              </span>
+              <ChevronRight className="h-4 w-4 text-zinc-600" />
+            </>
+          );
+
+          return href ? (
+            <Link key={label} href={href} className={rowClass}>
+              {content}
+            </Link>
+          ) : (
+            <button key={label} type="button" className={rowClass}>
+              {content}
+            </button>
+          );
+        })}
       </section>
 
       {userEmail && <LogoutButton />}

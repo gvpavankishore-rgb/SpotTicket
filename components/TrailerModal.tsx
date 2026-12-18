@@ -59,23 +59,42 @@ function getVimeoId(url: string) {
   }
 }
 
-function getEmbedUrl(url: string) {
+export interface TrailerEmbedOptions {
+  muted?: boolean;
+  loop?: boolean;
+}
+
+export function getEmbedUrl(url: string, options: TrailerEmbedOptions = {}) {
   const youtubeId = getYouTubeId(url);
 
   if (youtubeId) {
-    return `https://www.youtube.com/embed/${youtubeId}?autoplay=1&rel=0&modestbranding=1`;
+    const params = new URLSearchParams({
+      autoplay: "1",
+      rel: "0",
+      modestbranding: "1",
+      playsinline: "1",
+    });
+    if (options.muted) params.set("mute", "1");
+    if (options.loop) {
+      params.set("loop", "1");
+      params.set("playlist", youtubeId);
+    }
+    return `https://www.youtube.com/embed/${youtubeId}?${params.toString()}`;
   }
 
   const vimeoId = getVimeoId(url);
 
   if (vimeoId) {
-    return `https://player.vimeo.com/video/${vimeoId}?autoplay=1`;
+    const params = new URLSearchParams({ autoplay: "1" });
+    if (options.muted) params.set("muted", "1");
+    if (options.loop) params.set("loop", "1");
+    return `https://player.vimeo.com/video/${vimeoId}?${params.toString()}`;
   }
 
   return url;
 }
 
-function isVideoFile(url: string) {
+export function isVideoFile(url: string) {
   return /\.(mp4|webm|ogg|ogv|mov)([?#].*)?$/i.test(url);
 }
 

@@ -14,6 +14,7 @@ import {
 interface HallMiniMapProps {
   basePrice: number;
   bookedSeats: Set<string>;
+  heldSeats?: Set<string>;
   selectedSeats: Set<string>;
   activeSeat: string | null;
   is3D?: boolean;
@@ -22,6 +23,7 @@ interface HallMiniMapProps {
 export default function HallMiniMap({
   basePrice,
   bookedSeats,
+  heldSeats = new Set(),
   selectedSeats,
   activeSeat,
   is3D = false,
@@ -70,6 +72,7 @@ export default function HallMiniMap({
                       const seatId = `${row}${seatNumber}`;
                       const isSelected = selectedSeats.has(seatId);
                       const isBooked = bookedSeats.has(seatId);
+                      const isHeld = !isBooked && !isSelected && heldSeats.has(seatId);
                       const showAisle = AISLE_AFTER_SEATS.has(seatNumber);
 
                       if (!seatExists(seatId)) {
@@ -87,9 +90,11 @@ export default function HallMiniMap({
                             className={`h-1 flex-1 rounded-full ${
                               isSelected
                                 ? "bg-accent"
-                                : isBooked
-                                  ? "bg-white/[0.06]"
-                                  : "bg-zinc-600/70"
+                                : isHeld
+                                  ? "bg-sky-400/70"
+                                  : isBooked
+                                    ? "bg-white/[0.06]"
+                                    : "bg-zinc-600/70"
                             }`}
                           />
                           {showAisle && <span className="w-1 shrink-0" />}

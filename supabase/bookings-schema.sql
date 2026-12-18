@@ -52,6 +52,14 @@ create table if not exists public.booking_items (
 create index if not exists booking_items_booking_id_idx
   on public.booking_items (booking_id);
 
+alter table public.booking_items
+  drop constraint if exists booking_items_booking_id_fkey;
+alter table public.booking_items
+  add constraint booking_items_booking_id_fkey
+  foreign key (booking_id) references public.bookings (id) on delete cascade;
+
+notify pgrst, 'reload schema';
+
 insert into public.booked_seats (booking_id, show_id, seat_number)
 select distinct on (b.show_id, upper(btrim(booked_seat.seat)))
   b.id,

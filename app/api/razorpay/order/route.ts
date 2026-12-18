@@ -6,6 +6,7 @@ import { calculateBookingCharges, roundMoney } from "@/lib/pricing";
 import { createRazorpayOrder, getRazorpayConfig } from "@/lib/razorpay";
 import {
   MAX_SEATS_PER_BOOKING,
+  getSecondPriceDelta,
   calculateSeatTotal,
   normalizeSeatIds,
 } from "@/lib/seats";

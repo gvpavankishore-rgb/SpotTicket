@@ -28,25 +28,18 @@ export const SEAT_ROWS = [
 
 export const SEAT_CATEGORIES = [
   {
-    id: "executive",
-    name: "Executive",
-    rows: ["A", "B", "C", "D", "E", "F"],
-    priceMultiplier: 1.5,
-    description: "Recliner comfort at the back",
-  },
-  {
     id: "premium",
     name: "Premium",
-    rows: ["G", "H", "I", "J", "K", "L", "M", "N"],
-    priceMultiplier: 1.25,
-    description: "Centre rows with the best view",
+    rows: ["A", "B", "C", "D", "E", "F", "G", "H", "I", "J", "K", "L"],
+    tier: "second" as const,
+    description: "Best view, rear & centre",
   },
   {
     id: "normal",
     name: "Normal",
-    rows: ["O", "P", "Q", "R", "S", "T", "U", "V"],
-    priceMultiplier: 1,
-    description: "Front rows at a great value",
+    rows: ["M", "N", "O", "P", "Q", "R", "S", "T", "U", "V"],
+    tier: "base" as const,
+    description: "Great value, front rows",
   },
 ] as const;
 
@@ -82,6 +75,14 @@ export function seatExists(seat: string) {
 const seatPattern = /^[A-V](?:[1-9]|1\d|2[0-5])$/;
 const bestSeatRows = new Set(["K", "L", "M"]);
 
+export function getSecondPriceDelta(basePrice: number) {
+  return Math.round(basePrice) >= 100 ? 22 : 20;
+}
+
+export function getSecondPrice(basePrice: number, delta = getSecondPriceDelta(basePrice)) {
+  return Math.round(basePrice) + delta;
+}
+
 export function getSeatCategory(seat: string): SeatCategory {
   const row = seat.trim().charAt(0).toUpperCase();
 
@@ -95,17 +96,28 @@ export function getSeatCategory(seat: string): SeatCategory {
 export function getCategoryPrice(
   basePrice: number,
   category: SeatCategory,
+  delta = getSecondPriceDelta(basePrice),
 ) {
-  return Math.round(basePrice * category.priceMultiplier);
+  return category.tier === "second"
+    ? getSecondPrice(basePrice, delta)
+    : Math.round(basePrice);
 }
 
-export function getSeatPrice(basePrice: number, seat: string) {
-  return getCategoryPrice(basePrice, getSeatCategory(seat));
+export function getSeatPrice(
+  basePrice: number,
+  seat: string,
+  delta = getSecondPriceDelta(basePrice),
+) {
+  return getCategoryPrice(basePrice, getSeatCategory(seat), delta);
 }
 
-export function calculateSeatTotal(basePrice: number, seats: string[]) {
+export function calculateSeatTotal(
+  basePrice: number,
+  seats: string[],
+  delta = getSecondPriceDelta(basePrice),
+) {
   return seats.reduce(
-    (total, seat) => total + getSeatPrice(basePrice, seat),
+    (total, seat) => total + getSeatPrice(basePrice, seat, delta),
     0,
   );
 }

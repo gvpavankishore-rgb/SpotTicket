@@ -1,6 +1,7 @@
 import type { Metadata, Viewport } from "next";
 import BottomNav from "@/components/BottomNav";
 import Header from "@/components/Header";
+import LocationPrompt from "@/components/LocationPrompt";
 import { getLocationContext } from "@/lib/locations";
 import { isSupabaseConfigured } from "@/lib/supabase/config";
 import { createClient } from "@/lib/supabase/server";
@@ -52,6 +53,10 @@ export default async function RootLayout({
           {children}
         </main>
         <BottomNav userEmail={userEmail} />
+        <LocationPrompt
+          locations={locationContext.locations}
+          selectedLocationId={locationContext.selected?.id ?? null}
+        />
       </body>
     </html>
   );

@@ -34,6 +34,7 @@ import {
   getErrorMessage,
   toTimeInputValue,
 } from "@/lib/format";
+import { getSecondPriceDelta, getSecondPrice } from "@/lib/seats";
 import { createClient } from "@/lib/supabase/client";
 
 const emptyForm = {
@@ -41,7 +42,7 @@ const emptyForm = {
   theatre_id: "",
   show_date: "",
   show_time: "",
-  price: "",
+  base_price: "",
 };
 
 type ShowForm = typeof emptyForm;
@@ -128,7 +129,7 @@ export default function ShowsManager() {
       theatre_id: show.theatre_id,
       show_date: show.show_date,
       show_time: toTimeInputValue(show.show_time),
-      price: String(show.price),
+      base_price: String(show.price),
     });
     setError(null);
     setNotice(null);
@@ -139,7 +140,8 @@ export default function ShowsManager() {
     setError(null);
     setNotice(null);
 
-    const price = Number(form.price);
+    const basePrice = Number(form.base_price);
+    const price = basePrice;
     const payload = {
       movie_id: form.movie_id,
       theatre_id: form.theatre_id,
@@ -153,14 +155,14 @@ export default function ShowsManager() {
       !payload.theatre_id ||
       !payload.show_date ||
       !payload.show_time ||
-      !form.price.trim()
+      !form.base_price.trim()
     ) {
       setError("Please fill in all show details.");
       return;
     }
 
-    if (!Number.isFinite(price) || price < 0) {
-      setError("Price must be zero or greater.");
+    if (!Number.isFinite(basePrice) || basePrice <= 0) {
+      setError("Base price must be greater than zero.");
       return;
     }
 
@@ -370,18 +372,27 @@ export default function ShowsManager() {
               </Field>
             </div>
 
-            <Field label="Ticket price (₹)" htmlFor="show-price">
+            <Field label="Base price (Normal)" htmlFor="show-price">
               <TextInput
                 id="show-price"
                 type="number"
-                min={0}
+                min={1}
                 step="0.01"
                 inputMode="decimal"
-                value={form.price}
-                onChange={(event) => updateField("price", event.target.value)}
-                placeholder="250"
+                value={form.base_price}
+                onChange={(event) => updateField("base_price", event.target.value)}
+                placeholder="133"
                 required
               />
+              <p className="mt-2 text-[11px] text-zinc-500">
+                Premium (2nd price) auto:{" "}
+                <span className="font-semibold text-accent">
+                  {form.base_price.trim() && Number.isFinite(Number(form.base_price))
+                    ? formatPrice(getSecondPrice(Number(form.base_price)))
+                    : "—"}
+                </span>{" "}
+                <span className="text-zinc-600">(Base + {form.base_price.trim() && Number.isFinite(Number(form.base_price)) ? getSecondPriceDelta(Number(form.base_price)) : '20/22'})</span>
+              </p>
             </Field>
           </div>
 
@@ -456,7 +467,7 @@ export default function ShowsManager() {
                     <th className="px-4 py-3">Theatre</th>
                     <th className="px-4 py-3">Date</th>
                     <th className="px-4 py-3">Time</th>
-                    <th className="px-4 py-3">Price</th>
+                    <th className="px-4 py-3">Price (Normal / Premium)</th>
                     <th className="px-4 py-3 text-right">Actions</th>
                   </tr>
                 </thead>
@@ -501,8 +512,9 @@ export default function ShowsManager() {
                           {formatShowTime(show.show_time)}
                         </span>
                       </td>
-                      <td className="px-4 py-3 text-sm font-semibold text-accent">
-                        {formatPrice(show.price)}
+                      <td className="px-4 py-3">
+                        <p className="text-sm font-semibold text-white">{formatPrice(show.price)}</p>
+                        <p className="text-[10px] text-zinc-500">Premium {formatPrice(getSecondPrice(Number(show.price)))}</p>
                       </td>
                       <td className="px-4 py-3">
                         <div className="flex items-center justify-end gap-1.5">
